@@ -1,0 +1,48 @@
+{
+  "database": {
+    "host": "localhost",
+    "port": "5432",
+    "name": "keycloak",
+    "user": "keycloak_user",
+    "password": "your_password",
+    "ssl_mode": "disable"
+  },
+  "worker": {
+    "output_dir": "./logs",
+    "batch_size": 250,
+    "worker_interval": "1h",
+    "timezone": "America/Sao_Paulo",
+    "today_only_mode": false,
+    "memory_monitoring": true,
+    "incremental_mode": true,
+    "checkpoint_file": "./data/checkpoint.json",
+    "max_lookback_hours": 24,
+    "incremental_interval": "5m",
+    "parallelism": {
+      "enable_day_parallelism": false,
+      "max_concurrent_days": 2,
+      "enable_pipeline": true,
+      "pipeline_buffer_size": 100,
+      "fetch_workers": 2,
+      "process_workers": 4,
+      "serialize_workers": 2,
+      "write_workers": 2,
+      "enable_resource_control": true,
+      "max_memory_usage_mb": 512,
+      "max_cpu_usage_percent": 50.0,
+      "adaptive_scaling": false,
+      "resource_check_interval": "5s",
+      "today_only_optimizations": {
+        "enable_parallelism": true,
+        "auto_select_strategy": true,
+        "min_events_for_pipeline": 1000,
+        "min_events_for_workers": 100,
+        "max_batch_size": 500,
+        "optimized_workers": 2
+      }
+    }
+  },
+  "logging": {
+    "level": "info"
+  }
+}

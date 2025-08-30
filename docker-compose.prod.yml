@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  run-reveal-worker:
+    build: .
+    container_name: run-reveal-logging-worker-prod
+    restart: always
+    environment:
+      # Database Configuration
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_SSL_MODE=${DB_SSL_MODE:-require}
+      
+      # RunReveal Configuration
+      - WORKSPACE_ID=${WORKSPACE_ID}
+      - SOURCE_ID=${SOURCE_ID:-keycloak-events}
+      - SOURCE_TYPE=${SOURCE_TYPE:-keycloak}
+      - SOURCE_TTL=${SOURCE_TTL:-2592000}
+      
+      # Worker Configuration
+      - OUTPUT_DIR=/app/logs
+      - BATCH_SIZE=${BATCH_SIZE:-1000}
+      - WORKER_INTERVAL=${WORKER_INTERVAL:-3600}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - TIMEZONE=${TIMEZONE:-America/Sao_Paulo}
+    volumes:
+      - logs_data:/app/logs
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - run-reveal-network
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "./main"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+
+  # Log rotation service
+  logrotate:
+    image: alpine:latest
+    container_name: run-reveal-logrotate
+    restart: unless-stopped
+    volumes:
+      - logs_data:/logs
+      - ./scripts/logrotate.conf:/etc/logrotate.conf:ro
+    command: >
+      sh -c "
+        apk add --no-cache logrotate &&
+        while true; do
+          logrotate -f /etc/logrotate.conf
+          sleep 86400
+        done
+      "
+    networks:
+      - run-reveal-network
+
+networks:
+  run-reveal-network:
+    driver: bridge
+
+volumes:
+  logs_data:
+    driver: local

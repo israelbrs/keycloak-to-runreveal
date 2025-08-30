@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  run-reveal-worker:
+    build: .
+    container_name: run-reveal-logging-worker
+    restart: unless-stopped
+    environment:
+      # Database Configuration
+      - DB_HOST=${DB_HOST:-localhost}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_NAME=${DB_NAME:-keycloak}
+      - DB_USER=${DB_USER:-keycloak_user}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_SSL_MODE=${DB_SSL_MODE:-disable}
+      
+      # RunReveal Configuration
+      - WORKSPACE_ID=${WORKSPACE_ID}
+      - SOURCE_ID=${SOURCE_ID:-keycloak-events}
+      - SOURCE_TYPE=${SOURCE_TYPE:-keycloak}
+      - SOURCE_TTL=${SOURCE_TTL:-2592000}
+      
+      # Worker Configuration
+      - OUTPUT_DIR=${OUTPUT_DIR:-/app/logs}
+      - BATCH_SIZE=${BATCH_SIZE:-1000}
+      - WORKER_INTERVAL=${WORKER_INTERVAL:-3600}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - TIMEZONE=${TIMEZONE:-America/Sao_Paulo}
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - run-reveal-network
+    depends_on:
+      - postgres
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "./main"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # PostgreSQL para desenvolvimento/teste (opcional)
+  postgres:
+    image: postgres:15-alpine
+    container_name: keycloak-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=${DB_NAME:-keycloak}
+      - POSTGRES_USER=${DB_USER:-keycloak_user}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - run-reveal-network
+
+networks:
+  run-reveal-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
